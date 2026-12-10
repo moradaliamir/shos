@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بالانس کفش انبار</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1C2733"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+:root{--bg:#E9EDF1;--card:#fff;--ink:#1C2733;--mute:#5C6B7A;--amber:#F2A900;--ok:#1E8A4C;--bad:#C8372D;--line:#CBD3DB;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151B22;--card:#1F2730;--ink:#E8EDF2;--mute:#93A1AE;--line:#33404C;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151B22;--card:#1F2730;--ink:#E8EDF2;--mute:#93A1AE;--line:#33404C;color-scheme:dark}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Vazirmatn,Tahoma,sans-serif;padding-bottom:72px}
+main{max-width:640px;margin:auto;padding:12px}section{display:none}section.on{display:block}
+h2{font-size:20px;margin:8px 0 12px}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:8px;padding:12px;background:var(--ink);color:var(--bg);width:100%;margin:4px 0;cursor:pointer;display:block;text-align:center}
+button.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}button.sm{width:auto;padding:6px 10px;display:inline-block;font-size:14px}
+input{font:inherit;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{background:none;color:var(--mute);border-radius:0;margin:0;font-size:14px}nav button.on{color:var(--ink);box-shadow:inset 0 3px var(--amber)}
+#dest{border-radius:10px;padding:18px;text-align:center;background:var(--card);border:3px solid var(--line);margin:10px 0}
+#dest .store{font-size:40px;font-weight:900;line-height:1.3}#dest.ok{border-color:var(--ok)}#dest.ok .store{color:var(--ok)}
+#dest.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--card))}#dest.bad .store{color:var(--bad)}
+.mute{color:var(--mute);font-size:14px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stats div{text-align:center}.stats b{display:block;font-size:22px}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+#reader{width:100%;border-radius:8px;overflow:hidden}.row{display:flex;gap:8px}.row>*{flex:1}
+</style></head><body>
+<main>
+<section id="home" class="on"><h2>بالانس کفش انبار</h2>
+<div class="card" id="fileinfo">هنوز فایلی بارگذاری نشده است. فایل اکسل سهمیه را انتخاب کنید.</div>
+<label class="btn">بارگذاری فایل اکسل<input type="file" id="xl" accept=".xlsx,.xls,.csv" hidden></label>
+<button onclick="go('scan')">شروع عملیات اسکن</button>
+<button class="alt" onclick="go('rep')">مشاهده گزارش بالانس</button>
+<button class="alt" onclick="exportXlsx()">خروجی اکسل</button>
+<button class="alt" onclick="go('hist')">تاریخچه عملیات</button>
+<div class="card" style="margin-top:12px"><div class="row"><button class="alt sm" onclick="backup()">تهیه نسخه پشتیبان</button><label class="btn alt sm" style="background:transparent;color:var(--ink);border:1.5px solid var(--line)">بازیابی<input type="file" id="rest" accept=".json" hidden></label></div>
+<button class="alt" id="newop" onclick="newOp()">شروع بالانس جدید</button></div>
+<p class="mute" id="msg"></p></section>
+
+<section id="scan"><input id="code" inputmode="none" placeholder="بارکد را اسکن یا وارد کنید و Enter بزنید" autocomplete="off">
+<div id="dest"><div class="mute" id="dcode">منتظر اسکن…</div><div class="store" id="dstore">—</div><div id="dinfo" class="mute"></div></div>
+<label class="btn">📷 عکس گرفتن از بارکد<input type="file" id="photo" accept="image/*" capture="environment" hidden></label>
+<div class="row"><button class="alt" id="cam" onclick="toggleCam()">دوربین زنده</button><button class="alt" onclick="undo()">لغو آخرین اسکن</button></div><div id="tmpr" style="display:none"></div>
+<div id="reader"></div><p class="mute" id="cnt"></p></section>
+
+<section id="rep"><h2>گزارش بالانس</h2><div class="card stats" id="stats"></div>
+<div class="card"><div class="bar"><i id="prog"></i></div><div class="mute" id="progt"></div></div>
+<input id="q" placeholder="جست‌وجوی بارکد یا فروشگاه" oninput="renderRep()">
+<div class="card tw" style="margin-top:10px"><table id="stores"></table></div>
+<div class="card tw"><table id="rows"></table></div></section>
+
+<section id="hist"><h2>تاریخچه اسکن‌ها</h2><div class="card tw"><table id="htab"></table></div></section>
+</main>
+<nav><button data-p="home" class="on">خانه</button><button data-p="scan">اسکن</button><button data-p="rep">گزارش</button><button data-p="hist">تاریخچه</button></nav>
+<script>
+/*CORE*/
+function norm(v){return String(v==null?'':v).trim().replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))}
+function parseRows(aoa){const out=[];aoa.forEach(r=>{const b=norm(r[0]),s=norm(r[1]),q=+norm(r[2]),p=+norm(r[3]);if(b&&s&&Number.isFinite(q)&&q>0&&Number.isFinite(p))out.push({b,s,q,p})});return out}
+function compute(rows,scans){const by={};rows.forEach((r,i)=>(by[r.b]=by[r.b]||[]).push(i));for(const k in by)by[k].sort((a,c)=>rows[a].p-rows[c].p||a-c);
+const alloc=rows.map(()=>0),surplus={},unknown={},seen={},res=[];
+scans.forEach(sc=>{const L=by[sc.c];if(!L){unknown[sc.c]=(unknown[sc.c]||0)+1;res.push({t:'unknown'});return}
+const n=seen[sc.c]=(seen[sc.c]||0)+1;let cum=0;for(const i of L){cum+=rows[i].q;if(n<=cum){alloc[i]++;res.push({t:'ok',i,k:alloc[i]});return}}
+surplus[sc.c]=(surplus[sc.c]||0)+1;res.push({t:'surplus'})});return{alloc,surplus,unknown,res}}
+if(typeof module!=='undefined')module.exports={parseRows,compute};
+/*ENDCORE*/
+let S={rows:[],scans:[],file:''},C=compute([],[]),db,dl=null,cam=null,last='',lastT=0,undoArm=0;
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function idb(){return new Promise(r=>{try{const o=indexedDB.open('shoebal',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onsuccess=()=>r(o.result);o.onerror=()=>r(null)}catch(e){r(null)}})}
+function save(){try{db&&db.transaction('kv','readwrite').objectStore('kv').put(JSON.parse(JSON.stringify(S)),'state')}catch(e){}}
+function load(){return new Promise(r=>{try{const q=db.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
+function upd(){C=compute(S.rows,S.scans);save();renderAll()}
+function go(p){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==p));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p==p));if(p=='scan')$('code').focus();if(p!='scan'&&cam)toggleCam();renderAll()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.p));
+let ac;function beep(ok){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=ok?1200:220;o.type=ok?'sine':'square';g.gain.value=.25;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+(ok?.12:.6))}catch(e){}if(!ok&&navigator.vibrate)navigator.vibrate([200,80,200])}
+function addScan(code){code=norm(code);if(!code)return;if(!S.rows.length){showDest(code,'ابتدا فایل اکسل را بارگذاری کنید','',false);beep(false);return}
+S.scans.push({c:code,t:Date.now()});upd();const r=C.res[C.res.length-1];
+if(r.t=='ok'){const w=S.rows[r.i];showDest(code,w.s,'اولویت '+w.p+' · تخصیص‌یافته '+r.k+' از '+w.q,true);beep(true)}
+else if(r.t=='unknown'){showDest(code,'بارکد ناشناخته','این بارکد در فایل اکسل نیست',false);beep(false)}
+else{showDest(code,'مازاد','سهمیه همه فروشگاه‌ها پر شده است',false);beep(false)}}
+function showDest(c,s,i,ok){$('dcode').textContent=c;$('dstore').textContent=s;$('dinfo').textContent=i;$('dest').className=ok?'ok':'bad'}
+const kmap=e=>{const c=e.code||'';if(/^Digit\d$/.test(c))return c[5];if(/^Numpad\d$/.test(c))return c[6];if(/^Key[A-Z]$/.test(c))return e.shiftKey?c[3]:c[3].toLowerCase();if(c=='Minus'||c=='NumpadSubtract')return'-';return e.key&&e.key.length==1?e.key:''};
+let kb='',kbT=0,kbGap=0,kbTimer;
+function kbFlush(){clearTimeout(kbTimer);const v=kb||$('code').value;kb='';$('code').value='';if(norm(v))addScan(v)}
+document.addEventListener('keydown',e=>{if(!$('scan').classList.contains('on')||e.target.id=='q'||e.ctrlKey||e.altKey||e.metaKey)return;
+if(e.key=='Enter'||e.key=='Tab'||e.keyCode==13){e.preventDefault();kbFlush();return}
+if(e.key=='Backspace'&&kb){kb=kb.slice(0,-1);$('code').value=kb;e.preventDefault();return}
+const ch=kmap(e);if(!ch)return;e.preventDefault();const n=Date.now();kbGap=kb?Math.max(kbGap,n-kbT):0;kbT=n;kb+=ch;$('code').value=kb;
+clearTimeout(kbTimer);kbTimer=setTimeout(()=>{if(kb.length>=4&&kbGap<90)kbFlush()},250)});
+function toggleCam(){if(cam){cam.stop().catch(()=>{});cam=null;$('cam').textContent='دوربین زنده';return}
+try{cam=new Html5Qrcode('reader',{verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});cam.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:140}},t=>{const n=Date.now();if(t===last&&n-lastT<1500){lastT=n;return}last=t;lastT=n;addScan(t)}).catch(er=>{cam=null;$('cam').textContent='دوربین زنده';$('cnt').textContent='دوربین زنده باز نشد ('+String(er&&er.name||er).slice(0,60)+'). از دکمه «عکس گرفتن از بارکد» استفاده کنید یا صفحه را مستقیم در Chrome باز کنید.'});$('cam').textContent='خاموش کردن دوربین'}catch(e){cam=null}}
+function undo(){if(!S.scans.length)return;const s=S.scans.pop();upd();showDest(s.c,'اسکن لغو شد','',false)}
+function del(i){if(undoArm!==i){undoArm=i;renderHist();return}undoArm=0;S.scans.splice(i,1);upd()}
+function renderAll(){const tq=S.rows.reduce((a,r)=>a+r.q,0),ta=C.alloc.reduce((a,b)=>a+b,0),su=Object.values(C.surplus).reduce((a,b)=>a+b,0),un=Object.values(C.unknown).reduce((a,b)=>a+b,0);
+$('fileinfo').textContent=S.rows.length?'فایل «'+S.file+'»: '+S.rows.length+' ردیف، '+new Set(S.rows.map(r=>r.b)).size+' بارکد، سهمیه کل '+tq:'هنوز فایلی بارگذاری نشده است. فایل اکسل سهمیه را انتخاب کنید.';
+$('cnt').textContent='اسکن‌ها: '+S.scans.length+' · تخصیص‌یافته: '+ta+' · مازاد: '+su+' · ناشناخته: '+un;
+$('stats').innerHTML=[['کل اسکن‌ها',S.scans.length],['تخصیص‌یافته',ta],['باقی‌مانده سهمیه',tq-ta],['مازاد',su],['ناشناخته',un],['فروشگاه‌ها',new Set(S.rows.map(r=>r.s)).size]].map(x=>'<div><b>'+x[1]+'</b><span class="mute">'+x[0]+'</span></div>').join('');
+const pc=tq?Math.round(ta*100/tq):0;$('prog').style.width=pc+'%';$('progt').textContent='پیشرفت بالانس: '+pc+'٪';renderRep();renderHist()}
+function renderRep(){const q=norm($('q').value),st={};S.rows.forEach((r,i)=>{const o=st[r.s]=st[r.s]||[0,0];o[0]+=C.alloc[i];o[1]+=r.q});
+$('stores').innerHTML='<tr><th>فروشگاه</th><th>تخصیص</th><th>سهمیه</th><th>باقی‌مانده</th></tr>'+Object.entries(st).filter(e=>!q||e[0].includes(q)).map(e=>'<tr><td>'+esc(e[0])+'</td><td>'+e[1][0]+'</td><td>'+e[1][1]+'</td><td>'+(e[1][1]-e[1][0])+'</td></tr>').join('');
+const rs=S.rows.map((r,i)=>[r.b,r.s,r.p,C.alloc[i],r.q]).filter(r=>!q||r[0].includes(q)||r[1].includes(q));
+const ex=Object.entries(C.surplus).map(e=>[e[0],'مازاد','',e[1],'']).concat(Object.entries(C.unknown).map(e=>[e[0],'ناشناخته','',e[1],''])).filter(r=>!q||r[0].includes(q));
+$('rows').innerHTML='<tr><th>بارکد</th><th>فروشگاه</th><th>اولویت</th><th>تخصیص</th><th>سهمیه</th></tr>'+rs.concat(ex).slice(0,300).map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')}
+function resTxt(r){return r.t=='ok'?S.rows[r.i].s:r.t=='unknown'?'ناشناخته':'مازاد'}
+function renderHist(){let h='<tr><th>#</th><th>زمان</th><th>بارکد</th><th>مقصد</th><th></th></tr>';for(let i=S.scans.length-1;i>=Math.max(0,S.scans.length-300);i--){const s=S.scans[i];h+='<tr><td>'+(i+1)+'</td><td>'+new Date(s.t).toLocaleTimeString('fa-IR')+'</td><td>'+esc(s.c)+'</td><td>'+esc(resTxt(C.res[i]))+'</td><td><button class="sm alt" onclick="del('+i+')">'+(undoArm===i?'تأیید حذف':'حذف')+'</button></td></tr>'}$('htab').innerHTML=h}
+async function saveFile(name,data,type){try{if(dl){await dl.save({filename:name,data});return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click()}catch(e){$('msg').textContent=e&&e.code=='declined'?'ذخیره فایل لغو شد.':'ذخیره فایل انجام نشد.'}}
+function exportXlsx(){const wb=XLSX.utils.book_new(),su=C.surplus;
+const a=S.rows.map((r,i)=>({'بارکد':r.b,'نام فروشگاه':r.s,'تعداد تخصیص‌یافته':C.alloc[i],'تعداد سهمیه اولیه':r.q,'تعداد باقی‌مانده':r.q-C.alloc[i],'اولویت':r.p,'تعداد مازاد بارکد':su[r.b]||0}));
+const b=Object.entries(su).map(e=>({'بارکد':e[0],'نوع':'مازاد','تعداد':e[1]})).concat(Object.entries(C.unknown).map(e=>({'بارکد':e[0],'نوع':'ناشناخته','تعداد':e[1]})));
+const c=S.scans.map((s,i)=>({'ردیف':i+1,'زمان':new Date(s.t).toLocaleString('fa-IR'),'بارکد':s.c,'مقصد':resTxt(C.res[i]),'اولویت':C.res[i].t=='ok'?S.rows[C.res[i].i].p:''}));
+[[a,'بالانس'],[b,'مازاد و ناشناخته'],[c,'گزارش اسکن‌ها']].forEach(x=>{const ws=XLSX.utils.json_to_sheet(x[0].length?x[0]:[{}]);ws['!views']=[{RTL:true}];XLSX.utils.book_append_sheet(wb,ws,x[1])});
+saveFile('balance-'+new Date().toISOString().slice(0,10)+'.xlsx',XLSX.write(wb,{type:'array',bookType:'xlsx'}),'application/octet-stream')}
+function backup(){saveFile('shoe-backup-'+Date.now()+'.json',JSON.stringify(S),'application/json')}
+$('rest').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!Array.isArray(o.rows)||!Array.isArray(o.scans))throw 0;S=o;upd();$('msg').textContent='اطلاعات از نسخه پشتیبان بازیابی شد.'}catch(x){$('msg').textContent='فایل پشتیبان معتبر نیست.'}e.target.value=''};
+$('xl').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const wb=XLSX.read(await f.arrayBuffer());const rows=parseRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false}));if(!rows.length)throw 0;S.rows=rows;S.file=f.name;upd();$('msg').textContent=S.scans.length?'فایل جدید بارگذاری شد؛ اسکن‌های قبلی با سهمیه جدید دوباره محاسبه شدند.':'فایل بارگذاری شد.'}catch(x){$('msg').textContent='فایل خوانده نشد. ستون‌ها باید به‌ترتیب بارکد، فروشگاه، تعداد و اولویت باشند.'}e.target.value=''};
+$('photo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;showDest('…','در حال خواندن عکس','',true);try{const t=await new Html5Qrcode('tmpr',{verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}}).scanFile(f,false);addScan(t)}catch(x){showDest('','بارکد خوانده نشد','عکس را نزدیک‌تر، صاف و بدون لرزش بگیرید',false);beep(false)}};
+let newArm=0;function newOp(){if(!newArm){newArm=1;$('newop').textContent='برای پاک‌کردن همه اسکن‌ها دوباره بزنید';setTimeout(()=>{newArm=0;$('newop').textContent='شروع بالانس جدید'},4000);return}newArm=0;$('newop').textContent='شروع بالانس جدید';S.scans=[];upd();$('msg').textContent='بالانس جدید شروع شد؛ فایل اکسل حفظ شد.'}
+(async()=>{db=await idb();if(db){const o=await load();if(o&&o.rows)S=o}C=compute(S.rows,S.scans);renderAll();if(window.claude&&claude.use)claude.use('downloads').then(d=>dl=d).catch(()=>{})})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
